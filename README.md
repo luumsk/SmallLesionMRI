@@ -50,13 +50,10 @@ that penalises every missed lesion.
 | [Focal Tversky](https://github.com/nabsabraham/focal-tversky-unet) (Abraham and Khan, 2019) † | ❌ | ❌ |
 | [Blob loss](https://github.com/neuronflow/blob_loss) (Kofler et al., 2023) | ✅ | ❌ |
 | [CC-DiceCE](https://github.com/TIO-IKIM/Learning-to-Look-Closer) (Bouteille et al., 2026) † | ✅ | ❌ |
-| [ALL-Net](https://github.com/tinymilky/ALL-Net) (Zhang et al., 2021) | ✅ | Surrogate shapes |
-| [ICI loss](https://github.com/BrainImageAnalysis/ICI-loss) (Rachmadi et al., 2024) | ✅ | Surrogate shapes |
 | **CATMIL (this work)** | ✅ | ✅ |
 
 **Size-balanced**: small and large lesions weigh the same (CAT). **Missed-lesion penalty**: a lesion
-with no detected voxel is penalised (MIL). **Surrogate shapes**: lesions are replaced by fixed-size
-spheres or cubes. †: compared with CATMIL in the paper.
+with no detected voxel is penalised (MIL). †: compared with CATMIL in the paper.
 
 ## Repository layout
 
