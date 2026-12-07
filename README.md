@@ -31,11 +31,9 @@ CATMIL fold models), and the mean number of missed lesions per scan on the MSLes
 | MSLesSeg (6) | Recall, lesions ≥ 3 mm ↑ | **0.944** | 0.870 | 0.910 |
 | | Missed lesions per scan ↓ | **2.57** | 4.95 | 3.65 |
 | | Dice ↑ | **0.783** | 0.780 | 0.780 |
-| | Lesion F1 ↑ | 0.757 | 0.843 | **0.846** |
 | 3D-MR-MS (6) | Recall, lesions ≥ 3 mm ↑ | **0.894** | 0.830 | 0.863 |
 | | Missed lesions per scan ↓ | **16.9** | 22.0 | 19.1 |
 | | Dice ↑ | 0.718 | 0.730 | **0.734** |
-| | Lesion F1 ↑ | 0.471 | **0.668** | 0.639 |
 
 Mean over five fold models, no post-processing. Other losses: Tversky, FocalTversky, CC-DiceCE; all
 values, CIs and the filtered results are in the paper and [results/](results/).
