@@ -3,7 +3,7 @@
 Only derived numbers are exported (no images, masks or voxel coordinates), so the files can be
 published under the article licence without redistributing the MSLesSeg or 3D-MR-MS data.
 
-Outputs (in out_dir, default paper/journal/supplementary/):
+Outputs (in out_dir, default results/supplementary/):
   TableS1_test_per_case.csv     per-case metrics on the MSLesSeg and 3D-MR-MS test sets, for each
                                 loss, post-processing setting and fold model (source of the loss
                                 comparison, PP5 and ablation tables)
@@ -24,7 +24,7 @@ from pathlib import Path
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "paper" / "journal" / "supplementary"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "results" / "supplementary"
 PER_FOLD = REPO / "results" / "per_fold"
 LESIONS = REPO / "results" / "lesion_tables" / "lesions.csv"
 EXTENT = REPO / "results" / "lesion_tables" / "lesion_extent.csv"

@@ -6,7 +6,7 @@
 [![Python](https://img.shields.io/badge/python-%E2%89%A53.10-3776ab)](#installation)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 
-Code, results and LaTeX sources to reproduce the paper. **CATMIL** is an nnU-Net loss that helps the
+Code and results to reproduce the paper. **CATMIL** is an nnU-Net loss that helps the
 model find small multiple sclerosis (MS) lesions. To use it in your own project, install
 [comploss](https://github.com/luumsk/comploss) (`pip install comploss`); this repository pins the
 version used for the paper.
@@ -22,8 +22,6 @@ CATMIL fold models), and the mean number of missed lesions per scan on the MSLes
 - **Only the loss changes, and half as many lesions are missed.** Same network, same data, similar Dice.
 - **The gain holds for lesions doctors count (≥ 3 mm) and on a second dataset.** It also repeats on
   47 more patients.
-- **The MIL term does most of the work.** It treats each lesion as one unit, so missing a tiny lesion
-  costs as much as missing a big one.
 - **The price is extra tiny false alarms.** Removing tiny predicted spots fixes most of them;
   the size limit depends on the dataset.
   A doctor can dismiss a false alarm, but not a lesion that is never shown.
@@ -44,26 +42,23 @@ values, CIs and the filtered results are in the paper and [results/](results/).
 
 ## Comparison with related work
 
-Other losses reweight voxels, or balance lesions of different sizes by computing the loss per lesion,
-but they still score each lesion by how well it is outlined, not by whether it is found. Losses that
-target detection model lesions as fixed shapes. CATMIL keeps the per-lesion balance (CAT term) and
-adds a MIL term that penalises any annotated lesion in which no voxel is detected.
+Other losses score how well each lesion is outlined, not whether it is found. CATMIL adds a term
+that penalises every missed lesion.
 
-| Loss | Size-balanced lesions | Missed-lesion penalty |
+| Loss | Size-balanced | Missed-lesion penalty |
 | --- | :---: | :---: |
 | [Dice + CE](https://github.com/MIC-DKFZ/nnUNet) (Isensee et al., 2021) † | ❌ | ❌ |
 | [Tversky](https://arxiv.org/abs/1706.05721) (Salehi et al., 2017) † | ❌ | ❌ |
 | [Focal Tversky](https://github.com/nabsabraham/focal-tversky-unet) (Abraham and Khan, 2019) † | ❌ | ❌ |
 | [Blob loss](https://github.com/neuronflow/blob_loss) (Kofler et al., 2023) | ✅ | ❌ |
 | [CC-DiceCE](https://github.com/TIO-IKIM/Learning-to-Look-Closer) (Bouteille et al., 2026) † | ✅ | ❌ |
-| [ALL-Net](https://github.com/tinymilky/ALL-Net) (Zhang et al., 2021) | ✅ | Fixed shapes |
-| [ICI loss](https://github.com/BrainImageAnalysis/ICI-loss) (Rachmadi et al., 2024) | ✅ | Fixed shapes |
+| [ALL-Net](https://github.com/tinymilky/ALL-Net) (Zhang et al., 2021) | ✅ | Surrogate shapes |
+| [ICI loss](https://github.com/BrainImageAnalysis/ICI-loss) (Rachmadi et al., 2024) | ✅ | Surrogate shapes |
 | **CATMIL (this work)** | ✅ | ✅ |
 
-**Size-balanced lesions**: every lesion gets comparable weight, whatever its size (CAT).
-**Missed-lesion penalty**: a lesion with no detected voxel is penalised (MIL). Fixed shapes: detection
-is learned on lesions redrawn as spheres or cubes, not on the annotated lesion. †: trained with the
-same nnU-Net setup and compared with CATMIL in the paper (results above). Full references are in the paper.
+**Size-balanced**: small and large lesions weigh the same (CAT). **Missed-lesion penalty**: a lesion
+with no detected voxel is penalised (MIL). **Surrogate shapes**: lesions are replaced by fixed-size
+spheres or cubes. †: compared with CATMIL in the paper.
 
 ## Repository layout
 
@@ -75,7 +70,6 @@ same nnU-Net setup and compared with CATMIL in the paper (results above). Full r
 | [`scripts/`](scripts/) | Shell pipeline: preprocess, train, predict, evaluate |
 | [`results/`](results/) | Per-fold metrics, statistics, lesion tables (CSV) |
 | [`notebooks/`](notebooks/) | Data exploration and visualisation |
-| [`paper/`](paper/) | LaTeX sources: arXiv and journal versions |
 
 ## Data
 
@@ -144,10 +138,6 @@ python analysis/make_tables.py results/per_fold_rerun  # -> results/tables/
 python analysis/build_lesion_tables.py results/lesion_tables
 python analysis/lesion_extent.py results/lesion_tables/lesion_extent.csv
 python analysis/error_analysis.py results/lesion_tables results/error_analysis
-
-# 6. Build the paper
-bash paper/arxiv/compile.sh        # -> paper/arxiv/submission/v02/
-bash paper/journal/compile.sh      # needs the MDPI template in paper/MDPI_template_ACS/
 ```
 
 | Result in the paper | Script | Output |
@@ -156,15 +146,15 @@ bash paper/journal/compile.sh      # needs the MDPI template in paper/MDPI_templ
 | CAT / MIL and loss-weight ablations | [`make_tables.py`](analysis/make_tables.py), [`ablation_fn_count.py`](analysis/ablation_fn_count.py) | `results/tables/`, `results/analyses_2026-11/` |
 | Paired differences with bootstrap CIs | [`stats_significance.py`](analysis/stats_significance.py) | `results/stats/` |
 | Recall by clinical size (3 mm) | [`lesion_extent.py`](analysis/lesion_extent.py), [`error_analysis.py`](analysis/error_analysis.py) | `results/error_analysis/` |
-| Recall–size curves, lesion fate, probabilities, gallery | [`plot_lesion_figures.py`](analysis/plot_lesion_figures.py) | `paper/arxiv/figures/` |
-| Missed lesions per case | [`plot_fn_per_case_paired.py`](analysis/plot_fn_per_case_paired.py) | `paper/arxiv/figures/` |
+| Recall–size curves, lesion fate, probabilities, gallery | [`plot_lesion_figures.py`](analysis/plot_lesion_figures.py) | `figures/` |
+| Missed lesions per case | [`plot_fn_per_case_paired.py`](analysis/plot_fn_per_case_paired.py) | `figures/` |
 | Operating curves | [`operating_curves.py`](analysis/operating_curves.py) | `results/operating_curves/` |
 | 3D-MR-MS after PP5 | [`pp5_3dmrms_twolevel.py`](analysis/pp5_3dmrms_twolevel.py) | `results/analyses_2026-11/` |
 | Cross-validation patients | [`oof_evaluation.py`](analysis/oof_evaluation.py) | `results/analyses_2026-11/` |
 | Architecture vs loss | [`architecture_vs_loss.py`](analysis/architecture_vs_loss.py), [`architecture_vs_loss_twolevel.py`](analysis/architecture_vs_loss_twolevel.py) | `results/analyses_2026-11/` |
 | Periventricular lesion indicator | [`periventricular_flip.py`](analysis/periventricular_flip.py), [`pv_independence_check.py`](analysis/pv_independence_check.py) | `results/periventricular/` |
 | Test-case lesion profile | [`combine_lesion_profile.py`](analysis/combine_lesion_profile.py) | `results/lesion_profile/` |
-| Supplementary Tables S1–S3 | [`export_supplementary.py`](analysis/export_supplementary.py) | `paper/journal/supplementary/` |
+| Supplementary Tables S1–S3 | [`export_supplementary.py`](analysis/export_supplementary.py) | `results/supplementary/` |
 
 Each script's docstring gives its arguments. PP5: predicted components under 5 voxels removed.
 Tag [`arxiv-v5`](https://github.com/luumsk/SmallLesionMRI/tree/arxiv-v5) holds the code of the arXiv
