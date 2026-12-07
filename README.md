@@ -45,15 +45,15 @@ that penalises every missed lesion.
 
 | Loss | Size-balanced | Missed-lesion penalty |
 | --- | :---: | :---: |
-| [Dice + CE](https://github.com/MIC-DKFZ/nnUNet) (Isensee et al., 2021) † | ❌ | ❌ |
-| [Tversky](https://arxiv.org/abs/1706.05721) (Salehi et al., 2017) † | ❌ | ❌ |
-| [Focal Tversky](https://github.com/nabsabraham/focal-tversky-unet) (Abraham and Khan, 2019) † | ❌ | ❌ |
+| [Dice + CE](https://github.com/MIC-DKFZ/nnUNet) (Isensee et al., 2021) | ❌ | ❌ |
+| [Tversky](https://arxiv.org/abs/1706.05721) (Salehi et al., 2017) | ❌ | ❌ |
+| [Focal Tversky](https://github.com/nabsabraham/focal-tversky-unet) (Abraham and Khan, 2019) | ❌ | ❌ |
 | [Blob loss](https://github.com/neuronflow/blob_loss) (Kofler et al., 2023) | ✅ | ❌ |
-| [CC-DiceCE](https://github.com/TIO-IKIM/Learning-to-Look-Closer) (Bouteille et al., 2026) † | ✅ | ❌ |
+| [CC-DiceCE](https://github.com/TIO-IKIM/Learning-to-Look-Closer) (Bouteille et al., 2026) | ✅ | ❌ |
 | **CATMIL (this work)** | ✅ | ✅ |
 
 **Size-balanced**: small and large lesions weigh the same (CAT). **Missed-lesion penalty**: a lesion
-with no detected voxel is penalised (MIL). †: compared with CATMIL in the paper.
+with no detected voxel is penalised (MIL).
 
 ## Repository layout
 
