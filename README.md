@@ -19,21 +19,14 @@ CATMIL fold models), and the mean number of missed lesions per scan on the MSLes
 
 ## Main findings
 
-- **Changing only the loss halves the number of missed lesions.** CATMIL adds two terms to the
-  standard Dice + cross-entropy loss: a multiple instance learning (MIL) term that penalises every
-  lesion the model misses completely, and a component-adaptive Tversky (CAT) term that gives each
-  lesion equal weight, whatever its size. The network, data and training schedule stay the same,
-  and Dice stays the same.
-- **The gain holds for lesions that clinicians count, and on a second dataset.** Lesions of at least
-  3 mm, the size used in the 2024 McDonald criteria, are found more often on MSLesSeg and on the
-  independent 3D-MR-MS dataset. The gain repeats on 47 further patients from cross-validation.
-- **Most of the gain comes from the term that penalises missed lesions.** A Dice-type loss barely
-  notices a small lesion, because it holds few voxels. The MIL term treats each lesion as one unit,
-  so missing it costs as much as missing a large one.
-- **The price is extra small false positives.** CATMIL predicts many tiny components, most of them
-  next to a real lesion. Removing components under 5 voxels fixes most of this on MSLesSeg, but
-  3D-MR-MS needs a larger filter, so the size must fit the data. A reader can dismiss a false alarm
-  but cannot review a lesion that is never shown, which makes CATMIL a candidate second reader.
+- **Only the loss changes, and half as many lesions are missed.** Same network, same data, similar Dice.
+- **The gain holds for lesions doctors count (≥ 3 mm) and on a second dataset.** It also repeats on
+  47 more patients.
+- **The MIL term does most of the work.** It treats each lesion as one unit, so missing a tiny lesion
+  costs as much as missing a big one.
+- **The price is extra tiny false alarms.** Removing tiny predicted spots fixes most of them;
+  the size limit depends on the dataset.
+  A doctor can dismiss a false alarm, but not a lesion that is never shown.
 
 | Test set (patients) | Metric | **CATMIL** | DiceCE (nnU-Net) | Best other loss |
 | --- | --- | --- | --- | --- |
@@ -51,19 +44,24 @@ values, CIs and the filtered results are in the paper and [results/](results/).
 
 ## Comparison with related work
 
-Earlier lesion-wise losses give each lesion equal weight, but they still score how well a lesion is
-outlined, not whether it is found. They are also tested within one dataset. CATMIL adds a term for
-finding each lesion and checks the gain on a second MS dataset, at the 3 mm size used in clinical reading.
+Standard losses count voxels, so a small lesion barely affects them. Lesion-wise losses give each
+lesion equal weight, but they still score how well a lesion is outlined, not whether it is found,
+and they are tested within one dataset. CATMIL adds a term for finding each lesion and checks the gain
+on a second MS dataset, at the 3 mm size used in clinical reading.
 
-| Work | Data · disease | Lesion found or not | nnU-Net | Tested on another dataset | Clinical lesion size |
-| --- | --- | --- | --- | --- | --- |
-| [ALL-Net](https://github.com/tinymilky/ALL-Net) (Zhang et al., 2021) | Brain MRI · MS | Partly | ❌ | ❌ | ❌ |
-| [Blob loss](https://github.com/neuronflow/blob_loss) (Kofler et al., 2023) | MRI, CT, microscopy · MS and 4 other tasks | ❌ | ❌ | ❌ | ❌ |
-| [CC-DiceCE](https://github.com/TIO-IKIM/Learning-to-Look-Closer) (Bouteille et al., 2026) | Brain MRI · lacunes, microbleeds, metastases, WMH, glioma | ❌ | ✅ | ❌ | ❌ |
-| [ICI loss](https://github.com/BrainImageAnalysis/ICI-loss) (Rachmadi et al., 2024) | Brain MRI · stroke | Partly | ❌ | ❌ | ❌ |
-| **CATMIL (this work)** | **Brain MRI · MS** | ✅ | ✅ | ✅ | ✅ |
+| Work | Data · disease | Each lesion counts equally | Lesion found or not | nnU-Net | Tested on another dataset | Clinical lesion size |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Dice + CE](https://github.com/MIC-DKFZ/nnUNet) (nnU-Net; Isensee et al., 2021) † | MRI, CT, microscopy · 23 challenge datasets | ❌ | ❌ | ✅ | ❌ | ❌ |
+| [Tversky](https://arxiv.org/abs/1706.05721) (Salehi et al., 2017) † | Brain MRI · MS | ❌ | ❌ | ❌ | ❌ | ❌ |
+| [Focal Tversky](https://github.com/nabsabraham/focal-tversky-unet) (Abraham and Khan, 2019) † | Ultrasound, dermoscopy · breast and skin lesions | ❌ | ❌ | ❌ | ❌ | ❌ |
+| [ALL-Net](https://github.com/tinymilky/ALL-Net) (Zhang et al., 2021) | Brain MRI · MS | ✅ | Partly | ❌ | ❌ | ❌ |
+| [Blob loss](https://github.com/neuronflow/blob_loss) (Kofler et al., 2023) | MRI, CT, microscopy · MS and 4 other tasks | ✅ | ❌ | ❌ | ❌ | ❌ |
+| [CC-DiceCE](https://github.com/TIO-IKIM/Learning-to-Look-Closer) (Bouteille et al., 2026) † | Brain MRI · lacunes, microbleeds, metastases, WMH, glioma | ✅ | ❌ | ✅ | ❌ | ❌ |
+| [ICI loss](https://github.com/BrainImageAnalysis/ICI-loss) (Rachmadi et al., 2024) | Brain MRI · stroke | ✅ | Partly | ❌ | ❌ | ❌ |
+| **CATMIL (this work)** | **Brain MRI · MS** | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-✅ covered, ❌ not covered. Partly: detection is learned on lesions redrawn as fixed-size spheres or
+✅ covered, ❌ not covered. †: trained with the same nnU-Net setup and compared with CATMIL in the
+paper (results above). Partly: detection is learned on lesions redrawn as fixed-size spheres or
 cubes. Clinical lesion size: recall reported for lesions ≥ 3 mm. Full references are in the paper.
 
 ## Repository layout
