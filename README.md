@@ -11,6 +11,12 @@ model find small multiple sclerosis (MS) lesions. To use it in your own project,
 [comploss](https://github.com/luumsk/comploss) (`pip install comploss`); this repository pins the
 version used for the paper.
 
+<p align="center"><img src="figures/teaser/fig_teaser.png" width="100%" alt="A 13-voxel MS lesion, marked on a whole FLAIR slice and zoomed in, is missed by nnU-Net trained with Dice + CE but found when CAT and MIL terms are added; missed lesions per scan fall from 4.95 to 2.57."></p>
+
+**Changing only the loss lets the same nnU-Net find small MS lesions it used to miss.** A real
+MSLesSeg test lesion, shown on the whole slice and zoomed in (red: missed voxels, green: found voxels; found in 0 of 5 DiceCE and 5 of 5
+CATMIL fold models), and the mean number of missed lesions per scan on the MSLesSeg test set.
+
 ## Main findings
 
 - **Changing only the loss halves the number of missed lesions.** CATMIL adds two terms to the
@@ -42,6 +48,23 @@ version used for the paper.
 
 Mean over five fold models, no post-processing. Other losses: Tversky, FocalTversky, CC-DiceCE; all
 values, CIs and the filtered results are in the paper and [results/](results/).
+
+## Comparison with related work
+
+Earlier lesion-wise losses give each lesion equal weight, but they still score how well a lesion is
+outlined, not whether it is found. They are also tested within one dataset. CATMIL adds a term for
+finding each lesion and checks the gain on a second MS dataset, at the 3 mm size used in clinical reading.
+
+| Work | Data · disease | Lesion found or not | nnU-Net | Tested on another dataset | Clinical lesion size |
+| --- | --- | --- | --- | --- | --- |
+| [ALL-Net](https://github.com/tinymilky/ALL-Net) (Zhang et al., 2021) | Brain MRI · MS | Partly | ❌ | ❌ | ❌ |
+| [Blob loss](https://github.com/neuronflow/blob_loss) (Kofler et al., 2023) | MRI, CT, microscopy · MS and 4 other tasks | ❌ | ❌ | ❌ | ❌ |
+| [CC-DiceCE](https://github.com/TIO-IKIM/Learning-to-Look-Closer) (Bouteille et al., 2026) | Brain MRI · lacunes, microbleeds, metastases, WMH, glioma | ❌ | ✅ | ❌ | ❌ |
+| [ICI loss](https://github.com/BrainImageAnalysis/ICI-loss) (Rachmadi et al., 2024) | Brain MRI · stroke | Partly | ❌ | ❌ | ❌ |
+| **CATMIL (this work)** | **Brain MRI · MS** | ✅ | ✅ | ✅ | ✅ |
+
+✅ covered, ❌ not covered. Partly: detection is learned on lesions redrawn as fixed-size spheres or
+cubes. Clinical lesion size: recall reported for lesions ≥ 3 mm. Full references are in the paper.
 
 ## Repository layout
 

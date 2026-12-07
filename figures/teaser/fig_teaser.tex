@@ -1,0 +1,75 @@
+% MESSAGE: Changing only the training loss lets the same nnU-Net find small MS lesions it used to miss.
+% READER QUESTION: Why does nnU-Net miss small lesions, and what does CATMIL change?
+% REMEMBER: (1) same network, only the loss changes; (2) the MIL term asks that every lesion be found;
+%           (3) missed lesions per scan fall from 4.95 to 2.57.
+% SOURCE: whole slice = context image of the same gallery row; lesion crops = row "Recovered P47 T1, 13 vox" of paper/arxiv/figures/qual_lesion_gallery.pdf
+%         (MSLesSeg test case P47, timepoint T1, fold model 0; analysis/plot_lesion_figures.py).
+%         Detected in 0/5 DiceCE and 5/5 CATMIL fold models.
+%         Missed lesions per scan: journal Table "loss_comparison_small_lesion", FN Count
+%         (DiceCE 4.95, CATMIL 2.57; mean over five fold models, MSLesSeg test set).
+\begin{tikzpicture}[cf/figure]
+  \def\img{19mm}
+  % ---- input: one real small lesion ----
+  \node[anchor=north west, inner sep=0] (in) at (0,9.5mm)
+    {\includegraphics[width=\img]{crop_flair.png}};
+  \node[cf/title, anchor=south] at (in.north) {Zoom};
+  \node[cf/note, anchor=north, align=center] at (in.south) {13 voxels};
+
+  % ---- whole slice, with the zoomed window marked (crop_context.png: gallery context image,
+  %      68x82 px; window = central part of the gallery's cyan box, same fractions as the crop) ----
+  \def\cw{20mm}
+  \node[anchor=east, inner sep=0] (ctx) at ($(in.west)+(-9mm,0)$)
+    {\includegraphics[width=\cw,interpolate=true]{crop_context.png}};
+  \node[cf/title, anchor=south] at (ctx.north) {Small MS lesion};
+  \node[cf/note, anchor=north] at (ctx.south) {FLAIR slice};
+  \path let \p1 = ($(ctx.north east)-(ctx.south west)$) in
+    coordinate (zsw) at ($(ctx.north west)+(0.374*\x1,-0.206*\y1)$)
+    coordinate (zne) at ($(ctx.north west)+(0.473*\x1,-0.124*\y1)$);
+  \draw[white, line width=0.8pt] (zsw) rectangle (zne);
+  \draw[cfMuted, line width=0.6pt, dashed] (zne) -- (in.north west);
+  \draw[cfMuted, line width=0.6pt, dashed] (zne |- zsw) -- (in.south west);
+  \draw[cfMuted, line width=0.6pt] (in.south west) rectangle (in.north east);
+
+  % ---- two lanes: same network, different loss ----
+  \coordinate (split) at ($(in.east)+(4mm,0)$);
+  \node[cf/base, minimum width=24mm, minimum height=8mm, anchor=west, align=center] (bm)
+    at ($(split)+(4mm,11mm)$) {Dice + CE\\[-1pt]{\cfNoteFont nnU-Net default}};
+  \node[cf/ours strong, minimum width=24mm, minimum height=8mm, anchor=west, align=center] (om)
+    at ($(split)+(4mm,-11mm)$) {+ CAT + MIL\\[-1pt]{\cfNoteFont\mdseries CATMIL}};
+  \node[cf/note, anchor=south] at (bm.north) {same nnU-Net, trained with};
+
+  \node[anchor=west, inner sep=0, right=6mm of bm] (bo)
+    {\includegraphics[width=15mm]{crop_dicece.png}};
+  \node[anchor=west, inner sep=0, right=6mm of om] (oo)
+    {\includegraphics[width=15mm]{crop_catmil.png}};
+  \draw[cfLine, line width=0.6pt] (bo.south west) rectangle (bo.north east);
+  \draw[cfOurs, line width=1.2pt] (oo.south west) rectangle (oo.north east);
+
+  \node[anchor=west, align=left, font=\cfLabelFont] (bv) at ($(bo.east)+(2mm,0)$)
+    {{\Large\cfcross}\\missed};
+  \node[anchor=west, align=left, font=\cfLabelFont] (ov) at ($(oo.east)+(2mm,0)$)
+    {{\Large\cfcheck}\\found};
+
+  \draw[cf/flow] (in.east) -- (split) |- (bm.west);
+  \draw[cf/flow ours] (in.east) -- (split) |- (om.west);
+  \draw[cf/flow] (bm) -- (bo);
+  \draw[cf/flow ours] (om) -- (oo);
+
+  % ---- the key step, at the point of difference ----
+  \node[cf/note, text=cfOursText, anchor=north, align=center] at ($(om.south)+(0,-1mm)$)
+    {\textbf{MIL:} every lesion\\[-1pt]must be found};
+
+  % ---- measured result ----
+  \def\u{6.4mm} % one lesion per scan
+  \coordinate (c0) at ($(ov.east)+(9mm,0)$);
+  \coordinate (c0) at (c0 |- in.center);
+  \node[cf/title, anchor=south west] at ($(c0)+(0,13mm)$) {Missed lesions per scan};
+  \fill[cfBase!55] ($(c0)+(0,4mm)$) rectangle ++(4.95*\u,5mm);
+  \fill[cfOurs] ($(c0)+(0,-7mm)$) rectangle ++(2.57*\u,5mm);
+  \node[font=\cfLabelFont, anchor=west] at ($(c0)+(4.95*\u,6.5mm)$) {4.95};
+  \node[font=\cfLabelFont\bfseries, anchor=west] at ($(c0)+(2.57*\u,-4.5mm)$) {2.57};
+  \node[cf/note, anchor=south west] at ($(c0)+(0,9mm)$) {Dice + CE};
+  \node[cf/note, text=cfOursText, anchor=south west] at ($(c0)+(0,-2mm)$) {\textbf{CATMIL}};
+  \draw[cfLine, line width=0.6pt] ($(c0)+(0,-9mm)$) -- ($(c0)+(0,15mm)$);
+  \node[cf/note, anchor=north west] at ($(c0)+(0,-9.5mm)$) {MSLesSeg test set};
+\end{tikzpicture}
