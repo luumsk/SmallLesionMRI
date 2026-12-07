@@ -28,3 +28,7 @@ paper/MDPI_template_ACS/
 # Local material that is not part of the repository
 Dissertation/
 minimal-agent-stack/
+
+# Teaser figure: keep its PDF, ignore the render drafts
+!figures/teaser/*.pdf
+figures/teaser/_cfig/
