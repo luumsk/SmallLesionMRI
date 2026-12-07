@@ -6,7 +6,7 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 
-# LaTeX build products (paper/*/compile.sh writes everything to paper/*/submission/)
+# LaTeX build products
 *.aux
 *.log
 *.out
@@ -16,18 +16,9 @@ __pycache__/
 *.blg
 *.fdb_latexmk
 *.fls
-paper/*/submission/
 
-# The MDPI journal template is not ours to redistribute; journal/compile.sh looks for it here
-paper/MDPI_template_ACS/
-
-# PDFs are build output or third-party papers, except the figures the paper includes
+# PDFs are build output or third-party papers
 *.pdf
-!paper/arxiv/figures/*.pdf
-
-# Local material that is not part of the repository
-Dissertation/
-minimal-agent-stack/
 
 # Teaser figure: keep its PDF, ignore the render drafts
 !figures/teaser/*.pdf
