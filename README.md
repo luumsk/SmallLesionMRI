@@ -44,25 +44,26 @@ values, CIs and the filtered results are in the paper and [results/](results/).
 
 ## Comparison with related work
 
-Standard losses count voxels, so a small lesion barely affects them. Lesion-wise losses give each
-lesion equal weight, but they still score how well a lesion is outlined, not whether it is found,
-and they are tested within one dataset. CATMIL adds a term for finding each lesion and checks the gain
-on a second MS dataset, at the 3 mm size used in clinical reading.
+Other losses reweight voxels, or balance lesions of different sizes by computing the loss per lesion,
+but they still score each lesion by how well it is outlined, not by whether it is found. Losses that
+target detection model lesions as fixed shapes. CATMIL keeps the per-lesion balance (CAT term) and
+adds a MIL term that penalises any annotated lesion in which no voxel is detected.
 
-| Work | Data · disease | Each lesion counts equally | Lesion found or not | nnU-Net | Tested on another dataset | Clinical lesion size |
-| --- | --- | --- | --- | --- | --- | --- |
-| [Dice + CE](https://github.com/MIC-DKFZ/nnUNet) (nnU-Net; Isensee et al., 2021) † | MRI, CT, microscopy · 23 challenge datasets | ❌ | ❌ | ✅ | ❌ | ❌ |
-| [Tversky](https://arxiv.org/abs/1706.05721) (Salehi et al., 2017) † | Brain MRI · MS | ❌ | ❌ | ❌ | ❌ | ❌ |
-| [Focal Tversky](https://github.com/nabsabraham/focal-tversky-unet) (Abraham and Khan, 2019) † | Ultrasound, dermoscopy · breast and skin lesions | ❌ | ❌ | ❌ | ❌ | ❌ |
-| [ALL-Net](https://github.com/tinymilky/ALL-Net) (Zhang et al., 2021) | Brain MRI · MS | ✅ | Partly | ❌ | ❌ | ❌ |
-| [Blob loss](https://github.com/neuronflow/blob_loss) (Kofler et al., 2023) | MRI, CT, microscopy · MS and 4 other tasks | ✅ | ❌ | ❌ | ❌ | ❌ |
-| [CC-DiceCE](https://github.com/TIO-IKIM/Learning-to-Look-Closer) (Bouteille et al., 2026) † | Brain MRI · lacunes, microbleeds, metastases, WMH, glioma | ✅ | ❌ | ✅ | ❌ | ❌ |
-| [ICI loss](https://github.com/BrainImageAnalysis/ICI-loss) (Rachmadi et al., 2024) | Brain MRI · stroke | ✅ | Partly | ❌ | ❌ | ❌ |
-| **CATMIL (this work)** | **Brain MRI · MS** | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Loss | Size-balanced lesions | Missed-lesion penalty |
+| --- | :---: | :---: |
+| [Dice + CE](https://github.com/MIC-DKFZ/nnUNet) (Isensee et al., 2021) † | ❌ | ❌ |
+| [Tversky](https://arxiv.org/abs/1706.05721) (Salehi et al., 2017) † | ❌ | ❌ |
+| [Focal Tversky](https://github.com/nabsabraham/focal-tversky-unet) (Abraham and Khan, 2019) † | ❌ | ❌ |
+| [Blob loss](https://github.com/neuronflow/blob_loss) (Kofler et al., 2023) | ✅ | ❌ |
+| [CC-DiceCE](https://github.com/TIO-IKIM/Learning-to-Look-Closer) (Bouteille et al., 2026) † | ✅ | ❌ |
+| [ALL-Net](https://github.com/tinymilky/ALL-Net) (Zhang et al., 2021) | ✅ | Fixed shapes |
+| [ICI loss](https://github.com/BrainImageAnalysis/ICI-loss) (Rachmadi et al., 2024) | ✅ | Fixed shapes |
+| **CATMIL (this work)** | ✅ | ✅ |
 
-✅ covered, ❌ not covered. †: trained with the same nnU-Net setup and compared with CATMIL in the
-paper (results above). Partly: detection is learned on lesions redrawn as fixed-size spheres or
-cubes. Clinical lesion size: recall reported for lesions ≥ 3 mm. Full references are in the paper.
+**Size-balanced lesions**: every lesion gets comparable weight, whatever its size (CAT).
+**Missed-lesion penalty**: a lesion with no detected voxel is penalised (MIL). Fixed shapes: detection
+is learned on lesions redrawn as spheres or cubes, not on the annotated lesion. †: trained with the
+same nnU-Net setup and compared with CATMIL in the paper (results above). Full references are in the paper.
 
 ## Repository layout
 
