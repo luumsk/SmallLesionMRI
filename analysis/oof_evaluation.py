@@ -36,11 +36,13 @@ import pandas as pd
 from scipy import ndimage
 
 ROOT = os.environ.get("SLS_DATA_ROOT", "/Volumes/BACH2TB/Tunka")  # see README, "Data location"
-RES = f"{ROOT}/nnUNet_results/Dataset333_MSLesSeg"
-TEST_PRED = f"{ROOT}/SmallLesionMRI/MSLesSeg/final_checkpoints"
+# The revision (patient-grouped folds) points these to its own roots; see scripts/revision/evaluate.sh.
+RES = os.environ.get("OOF_RESULTS", f"{ROOT}/nnUNet_results") + "/Dataset333_MSLesSeg"
+TEST_PRED = os.environ.get("OOF_TEST_PRED", f"{ROOT}/SmallLesionMRI/MSLesSeg/final_checkpoints")
 GT_TR = f"{ROOT}/nnUNet_raw/Dataset333_MSLesSeg/labelsTr"
 GT_TS = f"{ROOT}/nnUNet_raw/Dataset333_MSLesSeg/labelsTs"
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results", "analyses_2026-11")
+OUT = os.environ.get("OOF_OUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results",
+                                             "analyses_2026-11"))
 # display name -> (trainer folder in nnUNet_results, folder in final_checkpoints)
 MODELS = {
     "CATMIL": ("nnUNetTrainerCATMIL", "CATMIL"),
@@ -52,7 +54,9 @@ MODELS = {
     "UNETR (DiceCE)": ("nnUNetTrainerUNETR", "UNETR"),
     "UMambaBot (DiceCE)": ("nnUNetTrainerUMambaBot", "UMambaBot"),
     "CC-DiceCE": ("nnUNetTrainerCCDiceCE", "CCDiceCE"),
-}
+    "MIL": ("nnUNetTrainerMIL", "MIL"),
+    "CAT": ("nnUNetTrainerCAT", "CAT"),
+}  # models without predictions are skipped
 STRUCT = ndimage.generate_binary_structure(3, 1)
 SMALL_VOX, EPS = 150, 1e-8
 METRICS = ["small_recall", "fn_count", "lesion_f1", "small_recall_pp5", "fn_count_pp5", "lesion_f1_pp5", "dice"]
@@ -134,7 +138,8 @@ def main(workers=4):
         df = pd.DataFrame(p.map(job, list(jobs()), chunksize=1))
     df["patient"] = df.case.str.split("_").str[0]
     df.to_csv(os.path.join(OUT, "oof_per_scan.csv"), index=False)
-    models = list(MODELS)
+    models = [m for m in MODELS if m in set(df[df.split == "oof"].model)]
+    print("models found:", models)
 
     # Step 0: test-set check (mean over scans per fold, then over folds)
     test = df[df.split == "test"]
