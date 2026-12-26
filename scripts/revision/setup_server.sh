@@ -60,11 +60,13 @@ cp "${REPO_SPLIT}" "${PG_PREPROCESSED}/${MS}/splits_final.json"
 "${PY}" scripts/revision/make_patient_splits.py check "${PG_PREPROCESSED}/${MS}/splits_final.json"
 
 echo "== 5. Unpack the preprocessed data once (so parallel jobs do not race on it)"
-"${PY}" - <<EOF
+# python -c, not a heredoc: the spawned worker processes cannot re-import a main script read from stdin
+"${PY}" -c '
+import sys
 from nnunetv2.training.dataloading.utils import unpack_dataset
-for d in ["${PG_PREPROCESSED}/${MS}/nnUNetPlans_3d_fullres", "${PG_PREPROCESSED}/${LJ}/nnUNetPlans_3d_fullres"]:
-    print("unpacking", d); unpack_dataset(d, True, False, 8)
-EOF
+for d in sys.argv[1:]:
+    print("unpacking", d, flush=True); unpack_dataset(d, True, False, 8)
+' "${PG_PREPROCESSED}/${MS}/nnUNetPlans_3d_fullres" "${PG_PREPROCESSED}/${LJ}/nnUNetPlans_3d_fullres"
 
 echo "== 6. Free GPU memory now:"
 nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv || true
