@@ -56,7 +56,8 @@ set +e
   # test-set prediction
   IN="${nnUNet_raw}/${DS}/imagesTs"
   OUT="${PG_PRED_ROOT}/${PRED_DS}/final_checkpoints/${MODEL}/fold_${FOLD}"
-  n_in=$(ls "${IN}"/*_0000.nii.gz | wc -l)
+  # count cases, not channel 0 files: the channels of these datasets are numbered 0001-0003
+  n_in=$(ls "${IN}"/*.nii.gz | sed -E 's/_[0-9]{4}\.nii\.gz$//' | sort -u | wc -l)
   n_out=$(ls "${OUT}"/*.nii.gz 2>/dev/null | wc -l || true)
   if [[ "${n_out}" -ge "${n_in}" ]]; then
     echo "test predictions complete: ${OUT}"
