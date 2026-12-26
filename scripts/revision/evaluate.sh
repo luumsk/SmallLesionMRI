@@ -80,8 +80,9 @@ do_weights() {
   for w in CAT01MIL02 CAT01MIL01 CAT02MIL01 CAT02MIL02; do m+=(--model "${w}=${NEW_LJ}/CATMIL_${w}/fold_{fold}"); done
   step "lj_weights: 3D-MR-MS loss weights (fold_all)" "${PY}" "${EV[@]}" --tag lj_weights --gt "${RAW_LJ}/labelsTs" \
     --folds all --ref CAT01MIL02 "${m[@]}"
-  m=()
-  for w in CAT01MIL02 CAT01MIL01 CAT02MIL01 CAT02MIL02; do m+=(--model "${w}=${OLD_MS}/${w}/CATMIL/fold_{fold}"); done
+  # the 0.1/0.2 setting is the main CATMIL configuration, so its fold_all model is stored under CATMIL/
+  m=(--model "CAT01MIL02=${OLD_MS}/CATMIL/fold_{fold}")
+  for w in CAT01MIL01 CAT02MIL01 CAT02MIL02; do m+=(--model "${w}=${OLD_MS}/${w}/CATMIL/fold_{fold}"); done
   step "ms_weights_orig: MSLesSeg loss weights (Appendix E models, fold_all)" "${PY}" "${EV[@]}" --tag ms_weights_orig \
     --gt "${RAW_MS}/labelsTs" --folds all --ref CAT01MIL02 "${m[@]}"
 }
