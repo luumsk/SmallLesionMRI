@@ -7,7 +7,7 @@
 # Steps:
 #   oof        Table S3 / cross-validation section on the patient-grouped folds (oof_evaluation.py)
 #   ms         MSLesSeg test set and cross-validation: physical cutoff, false-positive components,
-#              CATMIL vs MIL vs CAT vs DiceCE (eval_predictions.py)
+#              CATMIL vs the other losses, MIL and CAT (eval_predictions.py)
 #   lj         3D-MR-MS test set, incl. the new MIL and CAT models
 #   weights    loss-weight sweep: 3D-MR-MS (new) and MSLesSeg (original fold_all models)
 #   new        new vs persistent lesions on MSLesSeg follow-up scans (new_lesions.py)
@@ -52,12 +52,17 @@ do_oof() {
 do_ms() {
   step "ms_test_pg: MSLesSeg test set, new models" "${PY}" "${EV[@]}" --tag ms_test_pg --gt "${RAW_MS}/labelsTs" \
     --model CATMIL="${NEW_MS}/CATMIL/fold_{fold}" --model MIL="${NEW_MS}/MIL/fold_{fold}" \
-    --model CAT="${NEW_MS}/CAT/fold_{fold}" --model DiceCE="${NEW_MS}/nnUNet/fold_{fold}"
+    --model CAT="${NEW_MS}/CAT/fold_{fold}" --model DiceCE="${NEW_MS}/nnUNet/fold_{fold}" \
+    --model Tversky="${NEW_MS}/Tversky/fold_{fold}" --model FocalTversky="${NEW_MS}/FocalTversky/fold_{fold}" \
+    --model CCDiceCE="${NEW_MS}/CCDiceCE/fold_{fold}"
   step "ms_oof_pg: MSLesSeg patient-grouped cross-validation" "${PY}" "${EV[@]}" --tag ms_oof_pg --gt "${RAW_MS}/labelsTr" \
     --model CATMIL="${VAL}/nnUNetTrainerCATMIL__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
     --model MIL="${VAL}/nnUNetTrainerMIL__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
     --model CAT="${VAL}/nnUNetTrainerCAT__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
-    --model DiceCE="${VAL}/nnUNetTrainer__nnUNetPlans__3d_fullres/fold_{fold}/validation"
+    --model DiceCE="${VAL}/nnUNetTrainer__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
+    --model Tversky="${VAL}/nnUNetTrainerTversky__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
+    --model FocalTversky="${VAL}/nnUNetTrainerFocalTversky__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
+    --model CCDiceCE="${VAL}/nnUNetTrainerCCDiceCE__nnUNetPlans__3d_fullres/fold_{fold}/validation"
   step "ms_test_orig: MSLesSeg test set, models of the submitted paper" "${PY}" "${EV[@]}" --tag ms_test_orig \
     --gt "${RAW_MS}/labelsTs" \
     --model CATMIL="${OLD_MS}/CATMIL/fold_{fold}" --model DiceCE="${OLD_MS}/nnUNet/fold_{fold}" \

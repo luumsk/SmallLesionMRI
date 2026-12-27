@@ -1,31 +1,42 @@
 # Revision runs, in priority order: <dataset_id> <fold> <trainer>
 # run_queue.sh starts them top to bottom, N at a time. Lines starting with # are skipped.
 # Every job trains one model (150 epochs) and then predicts its test set.
+# Finished jobs are skipped, so the order can be changed by editing this file and restarting the queue.
 
-# P1  MSLesSeg, patient-grouped folds: leakage fix and MIL vs CATMIL
-#     ordered by fold, so the three losses of a fold finish together
+# P1  MSLesSeg, patient-grouped folds: the five losses of the paper's cross-validation table
 333 0 nnUNetTrainerCATMIL
 333 0 nnUNetTrainer
-333 0 nnUNetTrainerMIL
 333 1 nnUNetTrainerCATMIL
 333 1 nnUNetTrainer
+# (MIL folds 0 and 1 belong to P2; they were started before the order was changed)
+333 0 nnUNetTrainerMIL
 333 1 nnUNetTrainerMIL
 333 2 nnUNetTrainerCATMIL
 333 2 nnUNetTrainer
-333 2 nnUNetTrainerMIL
 333 3 nnUNetTrainerCATMIL
 333 3 nnUNetTrainer
-333 3 nnUNetTrainerMIL
 333 4 nnUNetTrainerCATMIL
 333 4 nnUNetTrainer
-333 4 nnUNetTrainerMIL
+333 0 nnUNetTrainerCCDiceCE
+333 1 nnUNetTrainerCCDiceCE
+333 2 nnUNetTrainerCCDiceCE
+333 3 nnUNetTrainerCCDiceCE
+333 4 nnUNetTrainerCCDiceCE
+333 0 nnUNetTrainerTversky
+333 1 nnUNetTrainerTversky
+333 2 nnUNetTrainerTversky
+333 3 nnUNetTrainerTversky
+333 4 nnUNetTrainerTversky
+333 0 nnUNetTrainerFocalTversky
+333 1 nnUNetTrainerFocalTversky
+333 2 nnUNetTrainerFocalTversky
+333 3 nnUNetTrainerFocalTversky
+333 4 nnUNetTrainerFocalTversky
 
-# P2  MSLesSeg, patient-grouped folds: CAT only (completes the ablation)
-333 0 nnUNetTrainerCAT
-333 1 nnUNetTrainerCAT
-333 2 nnUNetTrainerCAT
-333 3 nnUNetTrainerCAT
-333 4 nnUNetTrainerCAT
+# P2  MSLesSeg, patient-grouped folds: MIL only (MIL vs CATMIL)
+333 2 nnUNetTrainerMIL
+333 3 nnUNetTrainerMIL
+333 4 nnUNetTrainerMIL
 
 # P3  3D-MR-MS, original folds (one scan per patient, no leakage): MIL only
 666 0 nnUNetTrainerMIL
@@ -34,14 +45,21 @@
 666 3 nnUNetTrainerMIL
 666 4 nnUNetTrainerMIL
 
-# P4  3D-MR-MS, loss weights, one model per setting on all 24 development patients,
+# P4  MSLesSeg, patient-grouped folds: CAT only (completes the ablation)
+333 0 nnUNetTrainerCAT
+333 1 nnUNetTrainerCAT
+333 2 nnUNetTrainerCAT
+333 3 nnUNetTrainerCAT
+333 4 nnUNetTrainerCAT
+
+# P5  if time allows: 3D-MR-MS, loss weights, one model per setting on all 24 development patients,
 #     as Appendix E did for MSLesSeg
 666 all nnUNetTrainerCATMIL_CAT01MIL02
 666 all nnUNetTrainerCATMIL_CAT01MIL01
 666 all nnUNetTrainerCATMIL_CAT02MIL01
 666 all nnUNetTrainerCATMIL_CAT02MIL02
 
-# P5  optional, only if time is left: 3D-MR-MS CAT only
+# P6  if time allows: 3D-MR-MS CAT only
 666 0 nnUNetTrainerCAT
 666 1 nnUNetTrainerCAT
 666 2 nnUNetTrainerCAT
