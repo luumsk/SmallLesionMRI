@@ -1,15 +1,15 @@
-# Revision runs, in priority order: <dataset_id> <fold> <trainer>
+# Revision runs, most important first: <dataset_id> <fold> <trainer>
 # run_queue.sh starts them top to bottom, N at a time. Lines starting with # are skipped.
 # Every job trains one model (150 epochs) and then predicts its test set.
 # Finished jobs are skipped, so the order can be changed by editing this file and restarting the queue.
+# Each group is complete in itself: if time is short, cut from the bottom, at a group boundary.
 
-# P1  MSLesSeg, patient-grouped folds: the five losses of the paper's cross-validation table
+# P1  MSLesSeg, patient-grouped folds: CATMIL, DiceCE and MIL (leakage; MIL vs CATMIL)
 333 0 nnUNetTrainerCATMIL
 333 0 nnUNetTrainer
+333 0 nnUNetTrainerMIL
 333 1 nnUNetTrainerCATMIL
 333 1 nnUNetTrainer
-# (MIL folds 0 and 1 belong to P2; they were started before the order was changed)
-333 0 nnUNetTrainerMIL
 333 1 nnUNetTrainerMIL
 333 2 nnUNetTrainerCATMIL
 333 2 nnUNetTrainer
@@ -17,6 +17,11 @@
 333 3 nnUNetTrainer
 333 4 nnUNetTrainerCATMIL
 333 4 nnUNetTrainer
+333 2 nnUNetTrainerMIL
+333 3 nnUNetTrainerMIL
+333 4 nnUNetTrainerMIL
+
+# P2  MSLesSeg, patient-grouped folds: the other losses of the paper's cross-validation table, one loss at a time
 333 0 nnUNetTrainerCCDiceCE
 333 1 nnUNetTrainerCCDiceCE
 333 2 nnUNetTrainerCCDiceCE
@@ -33,11 +38,6 @@
 333 3 nnUNetTrainerFocalTversky
 333 4 nnUNetTrainerFocalTversky
 
-# P2  MSLesSeg, patient-grouped folds: MIL only (MIL vs CATMIL)
-333 2 nnUNetTrainerMIL
-333 3 nnUNetTrainerMIL
-333 4 nnUNetTrainerMIL
-
 # P3  3D-MR-MS, original folds (one scan per patient, no leakage): MIL only
 666 0 nnUNetTrainerMIL
 666 1 nnUNetTrainerMIL
@@ -52,39 +52,16 @@
 666 all nnUNetTrainerCATMIL_CAT02MIL01
 666 all nnUNetTrainerCATMIL_CAT02MIL02
 
-# P5  if time allows: MSLesSeg, patient-grouped folds: CAT only (completes the ablation)
+# P5  optional: MSLesSeg, patient-grouped folds: CAT only (completes the ablation)
 333 0 nnUNetTrainerCAT
 333 1 nnUNetTrainerCAT
 333 2 nnUNetTrainerCAT
 333 3 nnUNetTrainerCAT
 333 4 nnUNetTrainerCAT
 
-# P6  if time allows: 3D-MR-MS CAT only
+# P6  optional: 3D-MR-MS CAT only
 666 0 nnUNetTrainerCAT
 666 1 nnUNetTrainerCAT
 666 2 nnUNetTrainerCAT
 666 3 nnUNetTrainerCAT
 666 4 nnUNetTrainerCAT
-
-# P7  MSLesSeg, patient-grouped folds: the other architectures of the cross-validation section (DiceCE),
-#     fastest first; about 10 days for all 20
-333 0 nnUNetTrainerUMambaBot
-333 1 nnUNetTrainerUMambaBot
-333 2 nnUNetTrainerUMambaBot
-333 3 nnUNetTrainerUMambaBot
-333 4 nnUNetTrainerUMambaBot
-333 0 nnUNetTrainerUNETR
-333 1 nnUNetTrainerUNETR
-333 2 nnUNetTrainerUNETR
-333 3 nnUNetTrainerUNETR
-333 4 nnUNetTrainerUNETR
-333 0 nnUNetTrainerSegResNet
-333 1 nnUNetTrainerSegResNet
-333 2 nnUNetTrainerSegResNet
-333 3 nnUNetTrainerSegResNet
-333 4 nnUNetTrainerSegResNet
-333 0 nnUNetTrainerSwinUNETR
-333 1 nnUNetTrainerSwinUNETR
-333 2 nnUNetTrainerSwinUNETR
-333 3 nnUNetTrainerSwinUNETR
-333 4 nnUNetTrainerSwinUNETR
