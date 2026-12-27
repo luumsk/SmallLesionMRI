@@ -5,6 +5,8 @@ Besides the metrics of the paper (as in analysis/oof_evaluation.py:
 lesion F1 from lesion-wise recall and component-wise precision) it adds:
   small_recall_mm3   recall of reference lesions <= 150 mm^3 (one physical cutoff for both
                      datasets; equal to small_recall on MSLesSeg, whose voxels are 1 mm^3)
+  small_cov50_mm3    the same recall with a stricter criterion: at least 50% of the lesion voxels
+                     are predicted (outlining of small lesions, not only detection)
   fp_components      predicted components that overlap no reference lesion (count per scan)
 each without filtering and after removing predicted components smaller than 5 and 20 voxels
 (suffixes _pp5, _pp20). For the unfiltered and _pp5 metrics, every scan is checked against
@@ -43,9 +45,9 @@ oof = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(oof)
 
 STRUCT = ndimage.generate_binary_structure(3, 1)
-SMALL_VOX, SMALL_MM3, EPS = 150, 150.0, 1e-8
+SMALL_VOX, SMALL_MM3, MIN_COVER, EPS = 150, 150.0, 0.5, 1e-8
 FILTERS = {"": 0, "_pp5": 5, "_pp20": 20}
-BASE = ["small_recall", "small_recall_mm3", "fn_count", "lesion_f1", "fp_components", "n_components"]
+BASE = ["small_recall", "small_recall_mm3", "small_cov50_mm3", "fn_count", "lesion_f1", "fp_components", "n_components"]
 METRICS = ["dice", "n_lesions", "n_small", "n_small_mm3"] + [m + s for s in FILTERS for m in BASE]
 
 
@@ -74,10 +76,15 @@ def scan_metrics(gt, pr, voxel_mm3):
     for sfx, k in FILTERS.items():
         det = hit >= max(k, 1)
         keep = p_size >= max(k, 1)
+        # voxels of each reference lesion covered by the predicted components that are kept
+        kept_vox = np.concatenate([[False], keep])[p_lab]
+        covered = np.bincount(g_lab[gt & kept_vox], minlength=g_n + 1)[1:]
+        cov50 = covered >= MIN_COVER * g_size
         rec = det.sum() / (g_n + EPS)
         prec = matched[keep].sum() / (keep.sum() + EPS)
         out[f"small_recall{sfx}"] = float((det & small).sum() / (small.sum() + EPS))
         out[f"small_recall_mm3{sfx}"] = float((det & small_mm3).sum() / (small_mm3.sum() + EPS))
+        out[f"small_cov50_mm3{sfx}"] = float((cov50 & small_mm3).sum() / (small_mm3.sum() + EPS))
         out[f"fn_count{sfx}"] = int(g_n - det.sum())
         out[f"lesion_f1{sfx}"] = float(2 * prec * rec / (prec + rec + EPS))
         out[f"fp_components{sfx}"] = int((keep & ~matched).sum())
@@ -180,7 +187,7 @@ def main():
     order = [m for m, _ in models if m in summ.index]
     summ = summ.loc[order]
     summ.to_csv(os.path.join(a.out, f"{a.tag}_summary.csv"))
-    show = ["n_scans", "n_patients", "n_fold_models", "dice", "small_recall", "small_recall_mm3", "fn_count",
+    show = ["n_scans", "n_patients", "n_fold_models", "dice", "small_recall", "small_recall_mm3", "small_cov50_mm3", "fn_count",
             "lesion_f1", "fp_components", "lesion_f1_pp5", "fp_components_pp5", "lesion_f1_pp20",
             "fp_components_pp20"]
     print(f"\n[{a.tag}] mean over scans (each scan: mean over its fold models)")
@@ -188,7 +195,7 @@ def main():
     if a.ref in summ.index and len(summ) > 1:
         bt = bootstrap(per_case, a.ref, a.n_boot)
         bt.to_csv(os.path.join(a.out, f"{a.tag}_bootstrap.csv"), index=False)
-        key = ["small_recall", "small_recall_mm3", "fn_count", "lesion_f1", "fp_components",
+        key = ["small_recall", "small_recall_mm3", "small_cov50_mm3", "fn_count", "lesion_f1", "fp_components",
                "lesion_f1_pp5", "fp_components_pp5", "dice"]
         print(f"\n[{a.tag}] paired patient bootstrap, {a.n_boot} resamples")
         print(bt[bt.metric.isin(key)].round(4).to_string(index=False))
