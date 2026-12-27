@@ -8,7 +8,8 @@
 #   oof        Table S3 / cross-validation section on the patient-grouped folds (oof_evaluation.py)
 #   ms         MSLesSeg test set and cross-validation: physical cutoff, false-positive components,
 #              CATMIL vs the other losses, MIL and CAT (eval_predictions.py)
-#   lj         3D-MR-MS test set, incl. the new MIL and CAT models
+#   lj         3D-MR-MS test set and cross-validation (24 training patients, one scan each), incl. the
+#              new MIL and CAT models
 #   weights    loss-weight sweep: 3D-MR-MS (new) and MSLesSeg (original fold_all models)
 #   new        new vs persistent lesions on MSLesSeg follow-up scans (new_lesions.py)
 #   location   McDonald locations (lesion_location.py; needs antspyx, scripts/atlas and,
@@ -32,6 +33,8 @@ NEW_LJ="${PG_PRED_ROOT}/LjubljanaMS/final_checkpoints"
 OLD_MS="${PRED_ROOT}/final_checkpoints"
 OLD_LJ="${LJ_PRED_ROOT:-$SLS_DATA_ROOT/SmallLesionMRI/LjubljanaMS}/final_checkpoints"
 VAL="${PG_RESULTS}/Dataset333_MSLesSeg"
+VAL_LJ_NEW="${PG_RESULTS}/Dataset666_LjubljanaMS"
+VAL_LJ_OLD="${ORIG_nnUNet_results}/Dataset666_LjubljanaMS"
 EV=(analysis/revision/eval_predictions.py --workers "${W}" --out "${OUT}")
 
 step() {  # step <name> <command...>
@@ -78,6 +81,15 @@ do_lj() {
     --model Tversky="${OLD_LJ}/Tversky/fold_{fold}" --model FocalTversky="${OLD_LJ}/FocalTversky/fold_{fold}" \
     --model CCDiceCE="${OLD_LJ}/CCDiceCE/fold_{fold}" \
     --model MIL="${NEW_LJ}/MIL/fold_{fold}" --model CAT="${NEW_LJ}/CAT/fold_{fold}"
+  step "lj_oof: 3D-MR-MS cross-validation (paper models + new MIL and CAT)" "${PY}" "${EV[@]}" --tag lj_oof \
+    --gt "${RAW_LJ}/labelsTr" \
+    --model CATMIL="${VAL_LJ_OLD}/nnUNetTrainerCATMIL__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
+    --model DiceCE="${VAL_LJ_OLD}/nnUNetTrainer__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
+    --model Tversky="${VAL_LJ_OLD}/nnUNetTrainerTversky__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
+    --model FocalTversky="${VAL_LJ_OLD}/nnUNetTrainerFocalTversky__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
+    --model CCDiceCE="${VAL_LJ_OLD}/nnUNetTrainerCCDiceCE__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
+    --model MIL="${VAL_LJ_NEW}/nnUNetTrainerMIL__nnUNetPlans__3d_fullres/fold_{fold}/validation" \
+    --model CAT="${VAL_LJ_NEW}/nnUNetTrainerCAT__nnUNetPlans__3d_fullres/fold_{fold}/validation"
 }
 
 do_weights() {

@@ -45,19 +45,19 @@
 666 3 nnUNetTrainerMIL
 666 4 nnUNetTrainerMIL
 
-# P4  MSLesSeg, patient-grouped folds: CAT only (completes the ablation)
-333 0 nnUNetTrainerCAT
-333 1 nnUNetTrainerCAT
-333 2 nnUNetTrainerCAT
-333 3 nnUNetTrainerCAT
-333 4 nnUNetTrainerCAT
-
-# P5  if time allows: 3D-MR-MS, loss weights, one model per setting on all 24 development patients,
+# P4  3D-MR-MS, loss weights, one model per setting on all 24 development patients,
 #     as Appendix E did for MSLesSeg
 666 all nnUNetTrainerCATMIL_CAT01MIL02
 666 all nnUNetTrainerCATMIL_CAT01MIL01
 666 all nnUNetTrainerCATMIL_CAT02MIL01
 666 all nnUNetTrainerCATMIL_CAT02MIL02
+
+# P5  if time allows: MSLesSeg, patient-grouped folds: CAT only (completes the ablation)
+333 0 nnUNetTrainerCAT
+333 1 nnUNetTrainerCAT
+333 2 nnUNetTrainerCAT
+333 3 nnUNetTrainerCAT
+333 4 nnUNetTrainerCAT
 
 # P6  if time allows: 3D-MR-MS CAT only
 666 0 nnUNetTrainerCAT
@@ -65,3 +65,26 @@
 666 2 nnUNetTrainerCAT
 666 3 nnUNetTrainerCAT
 666 4 nnUNetTrainerCAT
+
+# P7  MSLesSeg, patient-grouped folds: the other architectures of the cross-validation section (DiceCE),
+#     fastest first; about 10 days for all 20
+333 0 nnUNetTrainerUMambaBot
+333 1 nnUNetTrainerUMambaBot
+333 2 nnUNetTrainerUMambaBot
+333 3 nnUNetTrainerUMambaBot
+333 4 nnUNetTrainerUMambaBot
+333 0 nnUNetTrainerUNETR
+333 1 nnUNetTrainerUNETR
+333 2 nnUNetTrainerUNETR
+333 3 nnUNetTrainerUNETR
+333 4 nnUNetTrainerUNETR
+333 0 nnUNetTrainerSegResNet
+333 1 nnUNetTrainerSegResNet
+333 2 nnUNetTrainerSegResNet
+333 3 nnUNetTrainerSegResNet
+333 4 nnUNetTrainerSegResNet
+333 0 nnUNetTrainerSwinUNETR
+333 1 nnUNetTrainerSwinUNETR
+333 2 nnUNetTrainerSwinUNETR
+333 3 nnUNetTrainerSwinUNETR
+333 4 nnUNetTrainerSwinUNETR

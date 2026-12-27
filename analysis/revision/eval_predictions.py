@@ -7,6 +7,8 @@ lesion F1 from lesion-wise recall and component-wise precision) it adds:
                      datasets; equal to small_recall on MSLesSeg, whose voxels are 1 mm^3)
   small_cov50_mm3    the same recall with a stricter criterion: at least 50% of the lesion voxels
                      are predicted (outlining of small lesions, not only detection)
+  hd95               95th percentile of the symmetric surface distances in mm (evaluation/multiscale_eval.py,
+                     as in the paper; an empty prediction has no HD95 and is left out of its mean)
   fp_components      predicted components that overlap no reference lesion (count per scan)
 each without filtering and after removing predicted components smaller than 5 and 20 voxels
 (suffixes _pp5, _pp20). For the unfiltered and _pp5 metrics, every scan is checked against
@@ -32,7 +34,9 @@ import argparse
 import importlib.util
 import os
 import re
+import sys
 from multiprocessing import Pool
+from pathlib import Path
 
 import nibabel as nib
 import numpy as np
@@ -44,11 +48,15 @@ _spec = importlib.util.spec_from_file_location("oof_evaluation", os.path.join(HE
 oof = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(oof)
 
+sys.path.insert(0, os.path.join(HERE, "..", "..", "evaluation"))
+import multiscale_eval as me  # noqa: E402
+
 STRUCT = ndimage.generate_binary_structure(3, 1)
 SMALL_VOX, SMALL_MM3, MIN_COVER, EPS = 150, 150.0, 0.5, 1e-8
 FILTERS = {"": 0, "_pp5": 5, "_pp20": 20}
-BASE = ["small_recall", "small_recall_mm3", "small_cov50_mm3", "fn_count", "lesion_f1", "fp_components", "n_components"]
-METRICS = ["dice", "n_lesions", "n_small", "n_small_mm3"] + [m + s for s in FILTERS for m in BASE]
+BASE = ["small_recall", "small_recall_mm3", "small_cov50_mm3", "fn_count", "lesion_f1", "fp_components",
+        "n_components"]
+METRICS = ["dice", "hd95", "hd95_pp5", "n_lesions", "n_small", "n_small_mm3"] + [m + s for s in FILTERS for m in BASE]
 
 
 def patient_of(case):
@@ -105,6 +113,13 @@ def job(a):
                    ("small_recall_pp5", "small_recall_pp5"), ("fn_count_pp5", "fn_count_pp5"),
                    ("lesion_f1_pp5", "lesion_f1_pp5"), ("dice", "dice")]:
         assert abs(m[a_] - ref[b_]) < 1e-9, (path, a_, m[a_], ref[b_])
+    gt_me, spacing = me.load_nii_mask(Path(gt_path))
+    p_lab, p_n = ndimage.label(pr, structure=STRUCT)
+    keep = np.bincount(p_lab.ravel(), minlength=p_n + 1) >= 5
+    keep[0] = False
+    for name, mask in (("hd95", pr), ("hd95_pp5", keep[p_lab])):
+        v = me.hd95_mm(gt_me, mask.astype(gt_me.dtype), spacing)
+        m[name] = v if np.isfinite(v) else np.nan
     return {"model": model, "fold": fold, "case": case, "patient": patient_of(case),
             "voxel_mm3": voxel_mm3, **m}
 
@@ -142,15 +157,15 @@ def bootstrap(per_case, ref, n, seed=0):
         pat = diff.groupby("patient")[cols].agg(["sum", "count"])
         pats = pat.index.values
         sums = np.stack([pat[(c, "sum")].values for c in cols], 1)
-        cnt = pat[(cols[0], "count")].values
+        cnt = np.stack([pat[(c, "count")].values for c in cols], 1)  # per metric: HD95 can be missing
         idx = rng.integers(0, len(pats), size=(n, len(pats)))
-        boot = sums[idx].sum(1) / cnt[idx].sum(1)[:, None]
+        boot = sums[idx].sum(1) / cnt[idx].sum(1)
         point = diff[cols].mean()
         per_pat = diff.groupby("patient")[cols].mean()
         for j, c in enumerate(cols):
             rows.append({"comparison": f"{ref} - {m}", "metric": c, "diff": point[c],
                          "ci_lo": np.quantile(boot[:, j], 0.025), "ci_hi": np.quantile(boot[:, j], 0.975),
-                         "n_patients": len(pats), "n_scans": int(cnt.sum()),
+                         "n_patients": len(pats), "n_scans": int(cnt[:, j].sum()),
                          "share_patients_ref_higher": float((per_pat[c] > 0).mean()),
                          "share_patients_ref_lower": float((per_pat[c] < 0).mean())})
     return pd.DataFrame(rows)
@@ -187,16 +202,16 @@ def main():
     order = [m for m, _ in models if m in summ.index]
     summ = summ.loc[order]
     summ.to_csv(os.path.join(a.out, f"{a.tag}_summary.csv"))
-    show = ["n_scans", "n_patients", "n_fold_models", "dice", "small_recall", "small_recall_mm3", "small_cov50_mm3", "fn_count",
-            "lesion_f1", "fp_components", "lesion_f1_pp5", "fp_components_pp5", "lesion_f1_pp20",
+    show = ["n_scans", "n_patients", "n_fold_models", "dice", "hd95", "small_recall", "small_recall_mm3",
+            "small_cov50_mm3", "fn_count", "lesion_f1", "fp_components", "lesion_f1_pp5", "fp_components_pp5", "lesion_f1_pp20",
             "fp_components_pp20"]
     print(f"\n[{a.tag}] mean over scans (each scan: mean over its fold models)")
     print(summ[show].round(4).to_string())
     if a.ref in summ.index and len(summ) > 1:
         bt = bootstrap(per_case, a.ref, a.n_boot)
         bt.to_csv(os.path.join(a.out, f"{a.tag}_bootstrap.csv"), index=False)
-        key = ["small_recall", "small_recall_mm3", "small_cov50_mm3", "fn_count", "lesion_f1", "fp_components",
-               "lesion_f1_pp5", "fp_components_pp5", "dice"]
+        key = ["small_recall", "small_recall_mm3", "small_cov50_mm3", "fn_count", "lesion_f1",
+               "fp_components", "lesion_f1_pp5", "fp_components_pp5", "dice", "hd95"]
         print(f"\n[{a.tag}] paired patient bootstrap, {a.n_boot} resamples")
         print(bt[bt.metric.isin(key)].round(4).to_string(index=False))
 

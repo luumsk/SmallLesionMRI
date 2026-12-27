@@ -19,7 +19,7 @@ None of the original experiments are changed: the new runs use their own roots (
 | `splits/Dataset333_MSLesSeg_patient_grouped_splits_final.json` | the new MSLesSeg split: 47 patients in 5 folds, all timepoints of a patient in one fold, 16–17 scans per fold |
 | `make_patient_splits.py` | builds that split and checks any split file for patients spread over folds |
 | `setup_server.sh` | one-time setup: checks, new roots, unpacking |
-| `jobs_train.txt` | the training jobs in priority order (P1 … P6) |
+| `jobs_train.txt` | the training jobs in priority order (P1 … P7) |
 | `run_queue.sh`, `job.sh` | run the jobs N at a time; each job trains, checks it used the new split, then predicts the test set |
 | `status.sh` | progress of every job |
 | `evaluate.sh` | all analyses after training (CPU) |
@@ -71,8 +71,8 @@ start it again with `N=3`; interrupted jobs continue from their last checkpoint.
 The queue is resumable: after a crash, reboot or Ctrl-c, run the same command again. Finished
 jobs are skipped. A failed job does not stop the queue; the summary at the end lists it.
 
-There are 49 jobs. P1 (the five losses of the cross-validation table), P2 and P3 (MIL on both
-datasets) are the important part and run first. If the time is short, remove P6, then P5, then P4 from `jobs_train.txt`; the queue
+There are 69 jobs. P1 (the five losses of the cross-validation table), P2 and P3 (MIL on both
+datasets) are the important part and run first. If the time is short, remove P7, then P6, P5 and P4 from `jobs_train.txt`; the queue
 reads the file when it starts, so stop and restart it after a change.
 
 ## 4. Early results (optional, while the queue still runs)
