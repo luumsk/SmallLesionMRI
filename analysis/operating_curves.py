@@ -29,7 +29,7 @@ from scipy.stats import wilcoxon
 from stats_significance import SEED, boot_weights, patient_means, patient_of, weighted_mean
 
 EPS = 1e-8
-SMALL_VOXELS = 150
+SMALL_MM3 = 150  # small lesions: at most 150 mm^3 on both datasets
 THRESHOLDS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 MIN_SIZES = [1, 2, 3, 4, 5, 7, 10, 15, 20, 30, 50, 60, 85, 100, 170]
 VOXEL_MM3 = {"MSLesSeg": 1.0, "3D-MR-MS": 0.1758}  # median voxel volume in lesions.csv
@@ -55,7 +55,7 @@ def case_grid(les, comps):
         hit = les[f"hit_size_t{t}"].to_numpy()
         c = comps[comps["threshold"] == t]
         for s in MIN_SIZES:
-            det = les[keys].assign(det=hit >= s, small=les["size_vox"] <= SMALL_VOXELS)
+            det = les[keys].assign(det=hit >= s, small=les["size_mm3"] <= SMALL_MM3)
             det["det_small"] = det["det"].astype(float).where(det["small"])
             g = det.groupby(keys).agg(recall=("det", "mean"), small_recall=("det_small", "mean"),
                                       n_gt=("det", "size"))
@@ -196,7 +196,7 @@ def plot(grid, out_dir):
                          "font.size": 10})
     fig, axes = plt.subplots(2, 2, figsize=(9, 7.6))
     for col, dataset in enumerate(DATASETS):
-        for row, (target, label) in enumerate([("small_recall", f"Small-lesion recall (≤{SMALL_VOXELS} vox)"),
+        for row, (target, label) in enumerate([("small_recall", f"Small-lesion recall (≤{SMALL_MM3} mm³)"),
                                                ("recall", "Lesion recall")]):
             ax = axes[row, col]
             for model in MODELS:
